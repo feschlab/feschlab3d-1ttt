@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>1TTT_modular - FeschLab3D Macro</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: #8c8c8c; color: #f0ece5; display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 10px 18px; display: flex; align-items: baseline; gap: 10px;
+    background: rgba(20,18,16,.85); border-bottom: 1px solid rgba(0,0,0,.25); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  header .appli { color: #d98a52; font-weight: 800; }
+  header { flex-wrap: wrap; row-gap: 6px; }
+  header .accueil { align-self: center; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 9px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; color: #f0ece5; font-size: 13px; font-weight: 700; text-decoration: none; }
+  header .accueil:hover { background: rgba(255,255,255,.12); }
+  header .accueil svg { width: 15px; height: 15px; flex: 0 0 auto; }
+  header .accueil .fleche { opacity: .7; }
+  @media (max-width: 560px) { header .accueil .fleche { display: none; } header .accueil { padding: 4px 8px; } }
+  #stage { position: relative; flex: 1; min-height: 0; }
+  #stage canvas { display: block; }
+  #panel { position: absolute; top: 12px; right: 12px; width: 260px;
+    max-height: calc(100% - 24px); display: flex; flex-direction: column;
+    background: rgba(20,18,16,.88); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; padding: 10px 12px; }
+  .sec { font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: #cfc7bb; margin: 4px 0 6px; }
+  #reps { display: flex; flex-direction: column; gap: 6px; }
+  .repbtn { text-align: left; background: rgba(255,255,255,.10); color: #f0ece5;
+    border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 7px 10px;
+    font-size: 13px; font-weight: 600; cursor: pointer; }
+  .repbtn:hover { background: rgba(255,255,255,.18); }
+  .repbtn.on { background: #c46f3d; border-color: #d98a52; color: #fff; }
+  #chainsWrap { margin-top: 10px; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  .fam { margin-top: 8px; }
+  .famhead { display: flex; align-items: center; gap: 7px; font-size: 12px;
+    font-weight: 700; color: #e6ded2; padding: 3px 0; cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,.10); }
+  .famhead .cnt { color: #8a93a0; font-weight: 500; }
+  label.chain { display: flex; align-items: center; gap: 7px; font-size: 12px;
+    padding: 2px 0 2px 6px; cursor: pointer; color: #d8d2c8; }
+  /* La pastille de couleur d'un type d'interaction — la MÊME que celle du bâtonnet
+     dans le modèle, prise dans `SPEC.interaction_style`. Sans elle, six cases de
+     libellés ne disent pas lequel est le trait bleu qu'on voit à l'écran. */
+  .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px;
+    border: 1px solid rgba(255,255,255,.25); flex: none; }
+  .interhint { font-size: 11px; line-height: 1.35; color: #9aa3b0;
+    padding: 0 0 4px 6px; }
+  #panel input { accent-color: #d98a52; }
+  #allbtns { display: flex; gap: 6px; margin-top: 8px; }
+  #allbtns button { flex: 1; background: rgba(255,255,255,.10); color: #e6ded2;
+    border: 1px solid rgba(255,255,255,.18); border-radius: 7px; padding: 5px;
+    font-size: 12px; cursor: pointer; }
+  #stage .replier { position: absolute; top: 6px; right: 8px; z-index: 1;
+    background: rgba(255,255,255,.10); color: #e6ded2; border: 1px solid rgba(255,255,255,.18);
+    border-radius: 7px; padding: 2px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  #stage .replier:hover { background: rgba(255,255,255,.18); }
+  #stage > .replie { width: auto; min-width: 0; padding: 0; border: none; background: none; }
+  #stage > .replie > :not(.replier) { display: none; }
+  #stage > .replie > .replier { position: static; padding: 7px 12px; font-size: 13px;
+    background: rgba(20,18,16,.88); border-color: rgba(255,255,255,.22); border-radius: 10px; }
+  #controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 9px 18px; background: rgba(20,18,16,.9); border-top: 1px solid rgba(0,0,0,.25); }
+  #controls .grp { display: flex; align-items: center; gap: 8px; }
+  #controls label { font-size: 13px; color: #e6ded2; }
+  #controls input[type=range] { width: 120px; accent-color: #d98a52; }
+  #controls button { background: rgba(255,255,255,.12); color: #f0ece5;
+    border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px 12px;
+    font-size: 13px; font-weight: 600; cursor: pointer; }
+  #controls button:hover { background: rgba(255,255,255,.2); }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; color: #efe8dd; font-size: 15px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./three/three.module.js",
+  "three/addons/": "./three/addons/"
+}}
+</script>
+</head>
+<body>
+<header><a class="accueil" href="https://feschlab3d.com/" title="Retour à l’accueil de FeschLab3D" aria-label="Retour à l’accueil de FeschLab3D"><span class="fleche" aria-hidden="true">←</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 1.6l5.2 1.9v4.2c0 3.3-2.2 5.8-5.2 6.8-3-1-5.2-3.5-5.2-6.8V3.5z"/><path d="M8 5.1l2 1.15v2.3L8 9.7l-2-1.15v-2.3z"/></svg></a><h1>1TTT_modular</h1><span class="appli">FeschLab3D Macro</span></header>
+<div id="stage">
+  <div id="panel">
+    <div class="sec">Représentation</div>
+    <div id="reps"></div>
+    <!-- AVANT les chaînes, et ce n'est pas un détail de goût : `#chainsWrap` porte
+         `overflow-y: auto` dans une colonne flex, donc toute section placée APRÈS lui se
+         fait écraser quand la liste des chaînes est longue. Les interactions sont en
+         outre globales comme les représentations, pas propres à une chaîne. -->
+    <div class="sec" id="interSec" hidden style="margin-top:12px;">Interactions</div>
+    <div id="interactions"></div>
+    <div class="sec" style="margin-top:12px;">Chaînes</div>
+    <div id="allbtns">
+      <button id="showAll">Tout afficher</button>
+      <button id="hideAll">Tout masquer</button>
+    </div>
+    <div id="chainsWrap"></div>
+    <button type="button" class="replier" aria-expanded="true" title="Replier le panneau">Replier ▴</button>
+  </div>
+  <div id="loading">Chargement du modèle…</div>
+</div>
+<script>
+// Le panneau se replie (`_BOUTON_REPLIER`, github_publish_web.py) : au clic, et à l'ouverture
+// quand, ouvert, il passerait le milieu de la scène, où le modèle est cadré (un téléphone). La
+// règle suit le contenu qui arrive — les calques s'écrivent au chargement du modèle, et leurs
+// libellés élargissent un panneau sans largeur fixe — tant que personne n'a touché au panneau.
+(function () {
+  var bouton = document.querySelector('#stage .replier');
+  var panneau = bouton.parentElement;
+  function poser(replie) {
+    var texte = replie ? '☰ Calques' : 'Replier ▴';
+    panneau.classList.toggle('replie', replie);
+    bouton.setAttribute('aria-expanded', replie ? 'false' : 'true');
+    bouton.title = replie ? 'Déplier le panneau' : 'Replier le panneau';
+    // Le texte ne se réécrit que s'il change : réécrit, il serait un changement du contenu
+    // observé ci-dessous, qui relancerait la règle sans fin.
+    if (bouton.textContent !== texte) bouton.textContent = texte;
+  }
+  function regle() {
+    panneau.classList.remove('replie');            // la place qu'il prendrait, OUVERT
+    var scene = panneau.parentElement.getBoundingClientRect();
+    poser(panneau.getBoundingClientRect().left < scene.left + scene.width / 2);
+  }
+  var suivi = new MutationObserver(regle);
+  function lacher() { suivi.disconnect(); }
+  panneau.addEventListener('pointerdown', lacher);
+  panneau.addEventListener('keydown', lacher);
+  bouton.addEventListener('click', function () {
+    lacher(); poser(!panneau.classList.contains('replie'));
+  });
+  regle();
+  suivi.observe(panneau, { childList: true, subtree: true });
+})();
+</script>
+<div id="controls">
+  <div class="grp"><input type="checkbox" id="rot" checked>
+    <label for="rot">Autorotation</label></div>
+  <div class="grp"><label for="speed">Vitesse</label>
+    <input type="range" id="speed" min="0" max="60" value="15"></div>
+  <div class="grp"><label for="opacity">Opacité surfaces</label>
+    <input type="range" id="opacity" min="10" max="100" value="100"></div>
+  <div class="grp"><button id="reset">Recadrer la vue</button></div>
+</div>
+<script>
+(function () {
+  var seen = [];
+  function show(kind, msg) {
+    if (seen.indexOf(kind + msg) >= 0) return;
+    seen.push(kind + msg);
+    var el = document.getElementById('loading');
+    if (!el) return;
+    // Du TEXTE, jamais du HTML : un message peut porter ce que le modèle a écrit (l'adresse
+    // d'une texture), et du balisage posé là irait chercher ce qu'il nomme.
+    var titre = document.createElement('b');
+    titre.textContent = 'Erreur détectée';
+    el.style.flexDirection = 'column';
+    el.replaceChildren(titre);
+    seen.forEach(function (m) {
+      var ligne = document.createElement('div'); ligne.textContent = m; el.appendChild(ligne);
+    });
+  }
+  window.addEventListener('error', function (e) {
+    if (e && e.target && (e.target.src || e.target.href))
+      show('ressource ✗ ', (e.target.src || e.target.href));
+    else if (e && e.message)
+      show('JS ✗ ', e.message + (e.filename ? ' @ ' + e.filename.replace(/^.*\//, '') + ':' + e.lineno : ''));
+    else show('événement ✗ ', (e && e.type) || 'inconnu');
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason; show('promesse ✗ ', (r && (r.message || r.stack)) || String(r));
+  });
+})();
+</script>
+<script type="application/json" id="donnees">{"modele": "model.glb", "spec": {"chains": [{"key": "cofactor~A", "family": "cofactor", "chain": "A", "label": "A · GNP"}, {"key": "cofactor~B", "family": "cofactor", "chain": "B", "label": "B · GNP"}, {"key": "cofactor~C", "family": "cofactor", "chain": "C", "label": "C · GNP"}, {"key": "ion~A", "family": "ion", "chain": "A", "label": "A · MG"}, {"key": "ion~B", "family": "ion", "chain": "B", "label": "B · MG"}, {"key": "ion~C", "family": "ion", "chain": "C", "label": "C · MG"}, {"key": "ion~D", "family": "ion", "chain": "D", "label": "D · MG"}, {"key": "ion~E", "family": "ion", "chain": "E", "label": "E · MG"}, {"key": "ion~F", "family": "ion", "chain": "F", "label": "F · MG"}, {"key": "protein~A", "family": "protein", "chain": "A", "label": "A · OF ELONGATION FACTOR TU (EF-TU)"}, {"key": "protein~B", "family": "protein", "chain": "B", "label": "B · OF ELONGATION FACTOR TU (EF-TU)"}, {"key": "protein~C", "family": "protein", "chain": "C", "label": "C · OF ELONGATION FACTOR TU (EF-TU)"}, {"key": "rna~D", "family": "rna", "chain": "D", "label": "D · TRANSFER RIBONUCLEIC ACID (YEAST, PHE)"}, {"key": "rna~E", "family": "rna", "chain": "E", "label": "E · TRANSFER RIBONUCLEIC ACID (YEAST, PHE)"}, {"key": "rna~F", "family": "rna", "chain": "F", "label": "F · TRANSFER RIBONUCLEIC ACID (YEAST, PHE)"}], "reps": ["cartoon", "bs", "surf"], "interactions": [{"type": "hbond", "a": [100.7091854870212, -15.946778124872198, 23.09002751031824], "b": [101.59, -17.313, 22.74]}, {"type": "hbond", "a": [99.02820233264636, -17.33709617696247, 22.955537196588033], "b": [99.736, -18.599, 22.918]}, {"type": "hbond", "a": [102.95800722199726, -15.235552243148259, 22.74281813856776], "b": [101.982, -13.826, 23.27]}, {"type": "hbond", "a": [101.58387525699804, -17.527128336277727, 25.97812321865032], "b": [100.248, -16.601, 26.192]}, {"type": "hbond", "a": [99.93182850915606, -18.962948808062446, 26.04505063505927], "b": [98.703, -18.217, 25.821]}, {"type": "hbond", "a": [102.50927363779114, -15.60433814442545, 26.434786867200756], "b": [103.863, -16.597, 25.69]}, {"type": "hbond", "a": [104.7067632493774, -18.471010227159255, 28.95690549668031], "b": [106.372, -18.366, 28.585]}, {"type": "hbond", "a": [105.1422184302941, -20.606415806367437, 28.93093967811919], "b": [106.746, -20.579, 28.903]}, {"type": "hbond", "a": [105.04489616192795, -16.285703198545423, 28.31386943752915], "b": [103.474, -16.339, 29.221]}, {"type": "hbond", "a": [108.4844557935752, -14.977723409758918, 34.52107941388484], "b": [108.35, -16.322, 34.74]}, {"type": "hbond", "a": [106.61631042850475, -14.528388056072158, 34.47402297922814], "b": [106.754, -13.421, 33.79]}, {"type": "hbond", "a": [107.90209989792488, -14.737590259475379, 38.0730668162042], "b": [107.895, -13.144, 37.649]}, {"type": "hbond", "a": [105.7093492943948, -13.99526874957386, 36.78149108577139], "b": [105.618, -15.577, 37.947]}, {"type": "hbond", "a": [107.00107532908599, -12.724922868717984, 41.069207422840286], "b": [106.158, -11.18, 40.007]}, {"type": "hbond", "a": [104.65910824410906, -13.12952587141412, 39.54409416728063], "b": [105.79, -14.821, 40.832]}, {"type": "hbond", "a": [124.38771293070329, -17.0045370956561, 51.02881600978755], "b": [124.099, -15.138, 50.575]}, {"type": "hbond", "a": [125.6584711256773, -17.258852081716757, 49.268071943440205], "b": [125.709, -15.459, 49.014]}, {"type": "hbond", "a": [122.82674805519798, -15.544100787270374, 52.65761365097106], "b": [123.223, -17.482, 53.165]}, {"type": "hbond", "a": [120.28566084070766, -18.28639692390159, 49.77480955602597], "b": [121.385, -19.817, 51.348]}, {"type": "hbond", "a": [120.02127631249257, -17.721192674047323, 51.18791616416363], "b": [120.791, -15.952, 50.299]}, {"type": "hbond", "a": [117.69879216756095, -20.096827947386807, 52.31863107366669], "b": [118.149, -19.953, 50.391]}, {"type": "hbond", "a": [118.16272727745381, -22.17012123049148, 51.828936145743036], "b": [119.014, -22.022, 50.078]}, {"type": "hbond", "a": [117.25150726857244, -18.005612091174065, 51.64787058028902], "b": [116.978, -18.099, 53.598]}, {"type": "hbond", "a": [93.8859936332076, -18.925320372441927, 64.09051695013837], "b": [92.465, -18.036, 64.142]}, {"type": "hbond", "a": [94.31976316860681, -16.906639084309116, 64.82632504955657], "b": [93.105, -15.996, 64.896]}, {"type": "hbond", "a": [92.70801579721405, -20.40982211197514, 63.45304348829825], "b": [94.226, -21.253, 63.31]}, {"type": "hbond", "a": [127.31114763942276, -14.331405671108856, 61.68105371504871], "b": [128.399, -12.983, 60.632]}, {"type": "hbond", "a": [127.26445814706321, -12.139009836078241, 61.74406639281291], "b": [128.336, -10.734, 60.403]}, {"type": "hbond", "a": [127.94040743275669, -15.187333510731632, 61.676750800495945], "b": [127.147, -16.698, 62.402]}, {"type": "hbond", "a": [129.95563074557296, -14.98832160125485, 64.7937222352566], "b": [130.568, -14.38, 63.303]}, {"type": "hbond", "a": [129.66744947669264, -13.190073608357425, 66.01439815293568], "b": [129.555, -12.654, 64.363]}, {"type": "hbond", "a": [131.0641232544833, -16.74798539178024, 62.72384114668053], "b": [130.061, -17.375, 64.132]}, {"type": "hbond", "a": [133.08232179288524, -18.257528678190063, 67.10053890909806], "b": [132.764, -16.851, 66.719]}, {"type": "hbond", "a": [133.2388789992349, -17.352471342297193, 64.30965612221178], "b": [133.125, -19.597, 65.056]}, {"type": "hbond", "a": [100.40532815172055, -9.632411222511408, 44.29316104489703], "b": [99.061, -9.775, 43.255]}, {"type": "hbond", "a": [100.63141256537607, -11.690692110548373, 43.54163484549584], "b": [101.712, -11.608, 44.809]}, {"type": "hbond", "a": [95.93935421736649, -11.39363725626507, 45.083349264629234], "b": [95.046, -12.506, 44.19]}, {"type": "hbond", "a": [94.11441867080205, -10.465340855201235, 44.29828335389332], "b": [93.024, -11.559, 43.835]}, {"type": "hbond", "a": [97.42331328073564, -12.631784240638558, 44.884032452655035], "b": [98.13, -11.647, 46.206]}, {"type": "hbond", "a": [94.39505212362478, -11.824514553412667, 48.12770931312716], "b": [94.439, -13.524, 47.631]}, {"type": "hbond", "a": [96.86046530728687, -13.329437106082061, 48.27495015904042], "b": [96.572, -11.384, 49.162]}, {"type": "hbond", "a": [94.02660716462513, -15.863227405958904, 50.753136448471345], "b": [94.991, -17.105, 50.545]}, {"type": "hbond", "a": [92.60598290339482, -17.39352559348982, 50.13266005114483], "b": [93.579, -18.764, 49.943]}, {"type": "hbond", "a": [95.67763003083779, -14.811186551615778, 51.20345304874693], "b": [94.943, -13.666, 51.422]}, {"type": "hbond", "a": [149.0618078744162, -19.32118662262867, 20.167812176193635], "b": [149.944, -18.089, 19.676]}, {"type": "hbond", "a": [150.86817608281223, -20.521974199774373, 19.887710056139674], "b": [151.796, -19.39, 19.762]}, {"type": "hbond", "a": [147.54888052875614, -17.480990483689805, 19.94026909649586], "b": [146.75, -18.687, 20.798]}, {"type": "hbond", "a": [150.72039499740183, -17.636246608767443, 22.840461456212342], "b": [150.423, -19.126, 23.295]}, {"type": "hbond", "a": [152.64588875378905, -18.665753159741882, 23.004844063572193], "b": [152.262, -20.246, 22.585]}, {"type": "hbond", "a": [148.9022626357639, -17.19210967091934, 23.6302042782861], "b": [149.065, -15.812, 22.548]}, {"type": "hbond", "a": [151.1746135431979, -14.012553359365361, 25.21478171812505], "b": [150.431, -12.395, 24.954]}, {"type": "hbond", "a": [153.01368567578257, -13.026410912356923, 24.5000681507858], "b": [152.416, -11.321, 24.698]}, {"type": "hbond", "a": [148.87715065913656, -14.310136380232837, 25.27579951716721], "b": [149.649, -15.757, 26.102]}, {"type": "hbond", "a": [151.045, -11.31, 28.003], "b": [150.431, -12.395, 24.954]}, {"type": "hbond", "a": [152.362, -9.454, 27.625], "b": [152.416, -11.321, 24.698]}, {"type": "hbond", "a": [148.398, -13.429, 25.157], "b": [149.594, -13.031, 28.346]}, {"type": "hbond", "a": [147.40225779441164, -10.802619405061858, 30.90266942954237], "b": [148.817, -10.24, 31.012]}, {"type": "hbond", "a": [147.57703936636318, -12.369759329977063, 31.46828682935912], "b": [146.331, -12.984, 30.674]}, {"type": "hbond", "a": [147.9448647587002, -10.855482941237192, 34.896497549372185], "b": [146.489, -11.393, 34.587]}, {"type": "hbond", "a": [147.8602719481665, -13.242043509802295, 33.601698778801754], "b": [149.427, -12.774, 34.631]}, {"type": "hbond", "a": [146.6751513099265, -11.96076220159859, 37.82131119241757], "b": [145.877, -13.406, 37.336]}, {"type": "hbond", "a": [147.99423841966902, -14.279539708906194, 36.318775437457255], "b": [148.894, -12.755, 37.221]}, {"type": "hbond", "a": [145.33664381669726, 6.30416195293518, 47.05659587795858], "b": [143.512, 5.762, 46.897]}, {"type": "hbond", "a": [145.0037960038162, 7.204006271622084, 45.08879923540654], "b": [143.236, 7.199, 45.166]}, {"type": "hbond", "a": [144.4589908383122, 4.886493431393095, 49.01875675167972], "b": [146.251, 5.917, 49.332]}, {"type": "hbond", "a": [147.9925821370728, 4.408505718308058, 45.3016914881008], "b": [149.084, 5.053, 47.233]}, {"type": "hbond", "a": [147.25005180214563, 3.420028739597719, 47.730001744427575], "b": [145.977, 3.568, 46.398]}, {"type": "hbond", "a": [151.11053194955926, 2.392882036252581, 47.718087736124026], "b": [149.873, 1.76, 45.983]}, {"type": "hbond", "a": [152.7983306582879, 3.6792662467923143, 47.14578100646814], "b": [151.627, 3.103, 45.469]}, {"type": "hbond", "a": [148.4687101056892, 0.24002674905079974, 47.36436102928428], "b": [149.654, 0.916, 49.07]}, {"type": "hbond", "a": [160.55284979017227, -19.077327613495243, 60.374984152943924], "b": [160.751, -20.542, 59.984]}, {"type": "hbond", "a": [158.59949837463594, -19.078346517884185, 61.34184214646842], "b": [158.793, -20.535, 61.124]}, {"type": "hbond", "a": [162.70676194548278, -19.60143710833462, 58.77037300413122], "b": [162.587, -18.275, 59.207]}, {"type": "hbond", "a": [141.42053596170842, 9.244689936105592, 56.66427642071858], "b": [140.163, 9.585, 55.509]}, {"type": "hbond", "a": [139.4617378428674, 8.330846341726927, 57.013085784817164], "b": [138.44, 8.205, 56.041]}, {"type": "hbond", "a": [142.2895332892257, 10.826193822764456, 55.83195139346163], "b": [143.714, 10.097, 57.076]}, {"type": "hbond", "a": [140.82995165207242, 12.314235028356038, 59.07123001827132], "b": [139.022, 11.536, 59.039]}, {"type": "hbond", "a": [139.51391612409614, 11.374659072260636, 60.53773867984898], "b": [137.585, 10.446, 60.411]}, {"type": "hbond", "a": [141.07501714387692, 12.776286133735772, 58.381466150774976], "b": [142.783, 13.479, 58.086]}, {"type": "hbond", "a": [141.51610348365674, 15.960144278750667, 60.760976172516095], "b": [140.356, 15.423, 60.77]}, {"type": "hbond", "a": [140.6345556917278, 16.25263637542787, 58.420269194553235], "b": [141.962, 16.849, 58.539]}, {"type": "hbond", "a": [146.61937730197673, -18.43996095735716, 42.28922998196683], "b": [147.219, -19.747, 41.293]}, {"type": "hbond", "a": [148.77108983481233, -17.774942158188544, 41.367226314654346], "b": [148.162, -16.562, 42.59]}, {"type": "hbond", "a": [150.11481488578545, -22.080764597228832, 42.91712120203282], "b": [151.142, -22.352, 41.811]}, {"type": "hbond", "a": [149.6307937564149, -24.08831864726493, 42.189114139419495], "b": [150.828, -24.583, 41.601]}, {"type": "hbond", "a": [150.58924603944484, -20.012122429590615, 42.427065464787695], "b": [149.878, -19.855, 43.97]}, {"type": "hbond", "a": [151.51856624416183, -22.99698362879004, 45.615135828708404], "b": [152.923, -22.448, 45.017]}, {"type": "hbond", "a": [151.95155021861268, -20.227107329903212, 45.64131971982548], "b": [150.803, -20.998, 46.815]}, {"type": "hbond", "a": [155.84377884415974, -21.56856222477064, 47.91407563207909], "b": [156.719, -20.235, 47.155]}, {"type": "hbond", "a": [157.62080728987442, -22.41084734820943, 46.94210179915095], "b": [158.713, -21.058, 46.458]}, {"type": "hbond", "a": [154.45121518971553, -20.26070742940105, 48.174730165800554], "b": [153.567, -21.402, 48.9]}, {"type": "hbond", "a": [121.46214728735687, 26.875068163216934, 16.397371103128215], "b": [119.961, 27.352, 16.205]}, {"type": "hbond", "a": [121.55753805287237, 28.982362407680156, 15.820976696960866], "b": [120.173, 29.592, 15.916]}, {"type": "hbond", "a": [120.67827155528882, 25.01504850537614, 16.639129409811776], "b": [122.186, 24.594, 17.05]}, {"type": "hbond", "a": [119.95386945663839, 28.06098588000317, 19.605458344602138], "b": [121.524, 28.366, 19.342]}, {"type": "hbond", "a": [120.05251721703182, 30.2253787657704, 19.25415030455041], "b": [121.467, 30.437, 18.422]}, {"type": "hbond", "a": [120.63848637778102, 26.184985242070464, 20.131925896348932], "b": [119.047, 25.757, 19.763]}, {"type": "hbond", "a": [117.39899773559333, 27.00100743827231, 22.63208790526136], "b": [116.125, 25.906, 22.79]}, {"type": "hbond", "a": [115.52820719009021, 28.115035437076163, 22.347295356461046], "b": [114.198, 27.104, 22.948]}, {"type": "hbond", "a": [118.55379592595818, 25.50800298149839, 22.470344027154336], "b": [119.814, 26.518, 22.928]}, {"type": "hbond", "a": [115.96, 26.116, 26.03], "b": [116.125, 25.906, 22.79]}, {"type": "hbond", "a": [113.677, 26.431, 26.078], "b": [114.198, 27.104, 22.948]}, {"type": "hbond", "a": [118.028, 24.654, 22.59], "b": [118.186, 25.617, 26.034]}, {"type": "hbond", "a": [117.62835483958918, 22.821788985087075, 29.01721082401528], "b": [116.781, 24.087, 29.023]}, {"type": "hbond", "a": [119.25840268576812, 23.959576087050248, 28.69447199597764], "b": [119.879, 22.847, 28.08]}, {"type": "hbond", "a": [117.101, 23.504, 25.842], "b": [116.781, 24.087, 29.023]}, {"type": "hbond", "a": [118.53185808433267, 23.656412703489348, 32.648108876623944], "b": [119.619, 22.734, 32.12]}, {"type": "hbond", "a": [120.39823037070124, 24.64087387995938, 30.694712241330862], "b": [119.476, 25.771, 31.889]}, {"type": "hbond", "a": [108.68374249107278, 14.624479711148123, 48.35567026160815], "b": [109.764, 13.502, 48.01]}, {"type": "hbond", "a": [107.69619118328883, 14.357421790175309, 46.41600918657661], "b": [108.598, 12.586, 46.295]}, {"type": "hbond", "a": [110.13617692018478, 14.79965287157817, 50.09079568264112], "b": [109.031, 15.181, 50.744]}, {"type": "hbond", "a": [108.75548250190073, 17.31761174551484, 47.09044495092225], "b": [107.726, 18.095, 48.625]}, {"type": "hbond", "a": [110.07107778994003, 17.265096667861947, 48.94901782024806], "b": [110.907, 16.223, 47.467]}, {"type": "hbond", "a": [109.21038692676065, 21.59627450786171, 48.540034006077526], "b": [109.3, 20.772, 46.568]}, {"type": "hbond", "a": [107.10846662462423, 22.214349872771994, 48.4185482744867], "b": [107.13, 21.295, 46.164]}, {"type": "hbond", "a": [111.4226777155777, 20.62009541861922, 47.85125218490202], "b": [111.52, 21.305, 49.396]}, {"type": "hbond", "a": [126.66493334426262, 40.10407198325295, 55.56743192065829], "b": [127.869, 41.07, 55.489]}, {"type": "hbond", "a": [127.65438092214919, 38.39457189515124, 56.514253411759626], "b": [129.048, 39.329, 56.346]}, {"type": "hbond", "a": [125.87662541466537, 42.35013897201678, 54.731107561887086], "b": [124.862, 41.595, 54.741]}, {"type": "hbond", "a": [110.42831279138443, 10.739716548506292, 58.85439278928765], "b": [109.683, 9.545, 57.303]}, {"type": "hbond", "a": [112.31122571774638, 9.676804908849848, 59.2394918603923], "b": [111.806, 8.809, 57.594]}, {"type": "hbond", "a": [107.66396452559808, 10.92765214070832, 57.71250918402664], "b": [108.398, 12.125, 59.241]}, {"type": "hbond", "a": [107.91303677757794, 9.437804419143134, 61.854570346410576], "b": [109.231, 8.145, 61.417]}, {"type": "hbond", "a": [109.66109187541497, 8.923186375744221, 63.082685666593946], "b": [111.175, 7.685, 62.487]}, {"type": "hbond", "a": [107.00660930409849, 9.180946397689974, 61.05676954990725], "b": [105.75, 10.445, 61.166]}, {"type": "hbond", "a": [104.29297563093121, 8.247138629882192, 64.54715389016543], "b": [106.121, 7.708, 65.071]}, {"type": "hbond", "a": [104.63021755293418, 7.454215949308573, 63.07630822568655], "b": [102.838, 8.43, 62.591]}, {"type": "hbond", "a": [127.54721367059382, 26.664795338494688, 37.757321612379826], "b": [128.308, 27.572, 36.646]}, {"type": "hbond", "a": [125.90314307857513, 27.974676882010147, 37.21065867826673], "b": [125.26, 27.194, 38.436]}, {"type": "hbond", "a": [129.1570643392787, 31.115442667115804, 37.71247392237291], "b": [129.079, 32.442, 36.717]}, {"type": "hbond", "a": [130.91079987855193, 31.611231018394697, 36.516762344188], "b": [131.145, 33.246, 36.215]}, {"type": "hbond", "a": [127.3691349828295, 30.905199430957357, 37.67925298444566], "b": [127.662, 29.922, 39.287]}, {"type": "hbond", "a": [130.1547273116233, 32.94741132042566, 40.14307648936605], "b": [129.047, 34.073, 40.024]}, {"type": "hbond", "a": [127.67100762478925, 32.276621029290446, 41.100638129861366], "b": [129.023, 31.542, 41.8]}, {"type": "hbond", "a": [127.64903435723241, 36.44935449331548, 42.89147146563514], "b": [125.96, 36.518, 42.666]}, {"type": "hbond", "a": [127.3646220628841, 38.33309985203446, 41.81759108388399], "b": [125.653, 38.57, 41.766]}, {"type": "hbond", "a": [127.20881903017744, 34.610193535215046, 43.637440745610235], "b": [128.755, 34.456, 43.873]}], "interaction_counts": {"hbond": 137, "ionic": 0, "metal": 0, "pi": 0, "pication": 0, "hydrophobic": 0}, "interaction_style": {"hbond": {"label": "Liaisons hydrogène", "color": "#35c1ff"}, "ionic": {"label": "Ponts salins (ioniques)", "color": "#ffd23f"}, "metal": {"label": "Coordination métallique", "color": "#d0d4dc"}, "pi": {"label": "Empilement π (aromatique)", "color": "#e879f9"}, "pication": {"label": "π-cation", "color": "#ff8a5c"}, "hydrophobic": {"label": "Contacts hydrophobes (van der Waals)", "color": "#8ee06a"}}}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+function orienterSelonSesAxes(root, garder = () => true, coteDeLaCavite = null) {
+  root.updateMatrixWorld(true);
+  let total = 0;
+  root.traverse(o => { if (o.isMesh && garder(o) && o.geometry.attributes.position) total += o.geometry.attributes.position.count; });
+  const pas = Math.max(1, Math.floor(total / 200000));
+  const p = new THREE.Vector3(), m = new THREE.Vector3(), s = [0, 0, 0, 0, 0, 0];
+  let n = 0;
+  root.traverse(o => {
+    const pos = o.isMesh && garder(o) && o.geometry.attributes.position;
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i += pas) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      m.add(p); n++;
+      s[0] += p.x * p.x; s[1] += p.y * p.y; s[2] += p.z * p.z;
+      s[3] += p.x * p.y; s[4] += p.x * p.z; s[5] += p.y * p.z;
+    }
+  });
+  if (n < 3) return;
+  m.divideScalar(n);
+  const C = new THREE.Matrix3().set(
+    s[0] / n - m.x * m.x, s[3] / n - m.x * m.y, s[4] / n - m.x * m.z,
+    s[3] / n - m.x * m.y, s[1] / n - m.y * m.y, s[5] / n - m.y * m.z,
+    s[4] / n - m.x * m.z, s[5] / n - m.y * m.z, s[2] / n - m.z * m.z);
+  const trace = C.elements[0] + C.elements[4] + C.elements[8];
+  if (!(trace > 0)) return;
+  const puissance = (M, v) => { for (let k = 0; k < 100; k++) v.applyMatrix3(M).normalize(); return v; };
+  const signeFixe = v => {
+    const a = [v.x, v.y, v.z], i = a.map(Math.abs).indexOf(Math.max(...a.map(Math.abs)));
+    return a[i] < 0 ? v.negate() : v;
+  };
+  const long = signeFixe(puissance(C, new THREE.Vector3(1, 0.7, 0.3).normalize()));
+  // le plus court : le plus long de (trace·I − C), dont les valeurs propres sont trace − λ
+  const D = C.clone().multiplyScalar(-1);
+  D.elements[0] += trace; D.elements[4] += trace; D.elements[8] += trace;
+  const court = puissance(D, new THREE.Vector3(0.3, 0.7, 1).normalize());
+  signeFixe(court.sub(long.clone().multiplyScalar(court.dot(long))).normalize());
+  if (coteDeLaCavite && court.dot(coteDeLaCavite) < 0) court.negate();
+  const moyen = new THREE.Vector3().crossVectors(long, court);      // X = Y × Z
+  const base = new THREE.Matrix4().makeBasis(moyen, long, court);   // X→moyen, Y→long, Z→court
+  root.quaternion.premultiply(new THREE.Quaternion().setFromRotationMatrix(base).invert());
+  root.updateMatrixWorld(true);
+}
+function lisserCeQuiNAPasDeNormales(root) {
+  root.traverse(o => {
+    if (!o.isMesh || o.geometry.attributes.normal) return;
+    o.geometry.computeVertexNormals();
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      if (m && m.flatShading) { m.flatShading = false; m.needsUpdate = true; }
+    });
+  });
+}
+function nomBrut(o, gltf) {
+  const parser = gltf && gltf.parser;
+  if (!parser || !parser.associations || !parser.json) return null;
+  let assoc = parser.associations.get(o);
+  if (assoc && typeof assoc.nodes !== 'number' && typeof assoc.primitives === 'number' && o.parent) {
+    const groupe = parser.associations.get(o.parent);
+    if (groupe && groupe.meshes === assoc.meshes) assoc = groupe;
+  }
+  if (!assoc || typeof assoc.nodes !== 'number') return null;
+  const noeud = parser.json.nodes[assoc.nodes];
+  return noeud && typeof noeud.name === 'string' ? noeud.name : null;
+}
+// Le GLSL de chaque genre : ses déclarations, la position du sommet (dans le repère de la vue),
+// et l'impact du rayon de vue (l'œil à l'origine, direction impDir) — impPoint, impNormale.
+// En ASCII seulement : c'est du source de shader.
+//  - sphère : le carré, perpendiculaire au regard, est posé DEVANT elle, à r de son centre ; la
+//    silhouette y tient dans un cercle de rayon r·√((d−r)/(d+r)) ≤ r ;
+//  - tige : la boîte ±r autour de l'axe, d'un bout à l'autre. Le cylindre d'axe c = B − A est à
+//    la distance r du rayon O + t·D quand k2·t² + 2·k1·t + k0 = 0 ; s = c·(P − A) situe
+//    l'impact le long de l'axe (0 en A, c·c en B) ; hors de [0, c·c], c'est le bout plat qui
+//    compte, s'il est touché à moins de r de l'axe.
+const IMPOSTEURS = {
+  spheres: {
+    sommet: `attribute vec2 coin;
+attribute float rayon;
+varying vec3 vCentre;
+varying float vRayon;`,
+    projection: `vCentre = ( modelViewMatrix * vec4( transformed, 1.0 ) ).xyz;
+vRayon = rayon * length( modelViewMatrix[ 0 ].xyz );
+vec3 impVersOeil = normalize( - vCentre );
+vec3 impHaut = abs( impVersOeil.y ) < 0.99 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 );
+vec3 impCote = normalize( cross( impHaut, impVersOeil ) );
+vec3 impDessus = cross( impVersOeil, impCote );
+vec4 mvPosition = vec4( vCentre + ( impVersOeil + impCote * coin.x + impDessus * coin.y ) * vRayon, 1.0 );
+gl_Position = projectionMatrix * mvPosition;`,
+    fragment: `varying vec3 vCentre;
+varying float vRayon;`,
+    impact: `float impB = dot( impDir, vCentre );
+float impDisc = impB * impB - dot( vCentre, vCentre ) + vRayon * vRayon;
+if ( impDisc < 0.0 ) discard;
+vec3 impPoint = impDir * ( impB - sqrt( impDisc ) );
+vec3 impNormale = ( impPoint - vCentre ) / vRayon;`,
+  },
+  batons: {
+    sommet: `attribute vec3 coin;
+attribute vec3 fin;
+attribute float rayon;
+varying vec3 vDebut;
+varying vec3 vFin;
+varying float vRayon;`,
+    projection: `vDebut = ( modelViewMatrix * vec4( transformed, 1.0 ) ).xyz;
+vFin = ( modelViewMatrix * vec4( fin, 1.0 ) ).xyz;
+vRayon = rayon * length( modelViewMatrix[ 0 ].xyz );
+float impLongueur = max( length( vFin - vDebut ), 1e-6 );
+vec3 impAxe = ( vFin - vDebut ) / impLongueur;
+vec3 impCote = cross( impAxe, normalize( - ( vDebut + vFin ) ) );
+impCote = length( impCote ) > 1e-4 ? normalize( impCote )
+  : normalize( cross( impAxe, abs( impAxe.x ) < 0.9 ? vec3( 1.0, 0.0, 0.0 ) : vec3( 0.0, 1.0, 0.0 ) ) );
+vec3 impDessus = cross( impAxe, impCote );
+vec4 mvPosition = vec4( vDebut + impAxe * ( coin.z * impLongueur ) + ( impCote * coin.x + impDessus * coin.y ) * vRayon, 1.0 );
+gl_Position = projectionMatrix * mvPosition;`,
+    fragment: `varying vec3 vDebut;
+varying vec3 vFin;
+varying float vRayon;`,
+    impact: `vec3 impC = vFin - vDebut;
+vec3 impOA = - vDebut;
+float impCC = dot( impC, impC );
+float impCD = dot( impC, impDir );
+float impCO = dot( impC, impOA );
+float impK2 = impCC - impCD * impCD;
+float impK1 = impCC * dot( impOA, impDir ) - impCO * impCD;
+float impK0 = impCC * dot( impOA, impOA ) - impCO * impCO - vRayon * vRayon * impCC;
+float impH = impK1 * impK1 - impK2 * impK0;
+if ( impH < 0.0 ) discard;
+impH = sqrt( impH );
+float impT = ( - impK1 - impH ) / impK2;
+float impS = impCO + impT * impCD;
+vec3 impNormale;
+if ( impS > 0.0 && impS < impCC ) {
+  impNormale = ( impOA + impT * impDir - impC * ( impS / impCC ) ) / vRayon;
+} else {
+  impT = ( ( impS < 0.0 ? 0.0 : impCC ) - impCO ) / impCD;
+  if ( abs( impK1 + impK2 * impT ) >= impH ) discard;
+  impNormale = impC * sign( impS ) / sqrt( impCC );
+}
+vec3 impPoint = impDir * impT;`,
+  },
+};
+
+const CARRE = { coins: [-1, -1, 1, -1, 1, 1, -1, 1], taille: 2, indices: [0, 1, 2, 0, 2, 3] };
+const BOITE = {
+  coins: [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1], taille: 3,
+  indices: [0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4,
+            2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6],
+};
+
+// Le métal et la rugosité de la matière glTF de la primitive `o` (1 et 1 quand elle ne les dit
+// pas, la règle de glTF), relus dans le JSON : le chargeur ne les garde pas sur un point ou
+// un trait.
+function matiereDeLaPrimitive(o, gltf) {
+  const parser = gltf && gltf.parser, json = parser && parser.json;
+  const lien = parser && parser.associations && parser.associations.get(o);
+  const maillage = lien && json && json.meshes && json.meshes[lien.meshes];
+  const primitive = maillage && maillage.primitives[lien.primitives];
+  const matiere = primitive && typeof primitive.material === 'number' && json.materials
+    ? json.materials[primitive.material] : null;
+  const pbr = (matiere && matiere.pbrMetallicRoughness) || {};
+  return { metalness: typeof pbr.metallicFactor === 'number' ? pbr.metallicFactor : 1,
+           roughness: typeof pbr.roughnessFactor === 'number' ? pbr.roughnessFactor : 1 };
+}
+
+function materiauDesImposteurs(genre, matiere) {
+  const s = IMPOSTEURS[genre];
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: matiere.metalness,
+                                             roughness: matiere.roughness });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + s.sommet)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 0.0, 1.0 );')
+      .replace('#include <project_vertex>', s.projection);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform mat4 projectionMatrix;\n' + s.fragment)
+      .replace('#include <clipping_planes_fragment>',
+        'vec3 impDir = normalize( - vViewPosition );\n' + s.impact
+        + '\nvec4 impClip = projectionMatrix * vec4( impPoint, 1.0 );'
+        + '\ngl_FragDepth = 0.5 * impClip.z / impClip.w + 0.5;'
+        + '\nvec3 vViewPosition = - impPoint;'
+        + '\n#include <clipping_planes_fragment>')
+      .replace('#include <normal_fragment_begin>',
+        'float faceDirection = 1.0;\nvec3 normal = normalize( impNormale );\nvec3 nonPerturbedNormal = normal;');
+  };
+  m.customProgramCacheKey = () => 'feschlab3d-imposteurs-' + genre;
+  return m;
+}
+
+// Les sommets d'un attribut du GLB, à plat (un attribut entrelacé est recopié).
+function aPlat(a) { return a.isInterleavedBufferAttribute ? a.clone() : a; }
+
+function geometrieDesImposteurs(source, genre) {
+  const g = new THREE.InstancedBufferGeometry();
+  const forme = genre === 'spheres' ? CARRE : BOITE;
+  g.setIndex(forme.indices);
+  g.setAttribute('coin', new THREE.Float32BufferAttribute(forme.coins, forme.taille));
+  const pos = aPlat(source.attributes.position), col = aPlat(source.attributes.color),
+    ray = aPlat(source.attributes._radius);
+  if (genre === 'spheres') {
+    g.setAttribute('position', new THREE.InstancedBufferAttribute(pos.array, 3));
+    g.setAttribute('color', new THREE.InstancedBufferAttribute(col.array, col.itemSize, col.normalized));
+    g.setAttribute('rayon', new THREE.InstancedBufferAttribute(ray.array, 1));
+    g.instanceCount = pos.count;
+  } else {
+    // Deux sommets par tige : chaque tableau devient une instance par PAIRE de sommets.
+    const bouts = new THREE.InstancedInterleavedBuffer(pos.array, 6, 1);
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(bouts, 3, 0));
+    g.setAttribute('fin', new THREE.InterleavedBufferAttribute(bouts, 3, 3));
+    g.setAttribute('color', new THREE.InterleavedBufferAttribute(
+      new THREE.InstancedInterleavedBuffer(col.array, 2 * col.itemSize, 1), col.itemSize, 0, col.normalized));
+    g.setAttribute('rayon', new THREE.InterleavedBufferAttribute(
+      new THREE.InstancedInterleavedBuffer(ray.array, 2, 1), 1, 0));
+    g.instanceCount = pos.count / 2;
+  }
+  // Les bornes du GLB (min/max de POSITION, tous les sommets), élargies du plus grand rayon.
+  let marge = 0;
+  for (let i = 0; i < ray.count; i++) marge = Math.max(marge, ray.getX(i));
+  if (!source.boundingBox) source.computeBoundingBox();
+  if (!source.boundingSphere) source.computeBoundingSphere();
+  g.boundingBox = source.boundingBox.clone().expandByScalar(marge);
+  g.boundingSphere = source.boundingSphere.clone();
+  g.boundingSphere.radius += marge;
+  return g;
+}
+
+// Chaque primitive marquée devient son imposteur, à la même place de la scène et sous la même
+// association du chargeur (`nomBrut` le range dans son calque comme le maillé). Rend le nombre
+// de primitives remplacées.
+function poserLesImposteurs(root, gltf) {
+  const marquees = [];
+  root.traverse(o => {
+    const marque = o.geometry && o.geometry.userData && o.geometry.userData.feschlab3d;
+    const genre = marque && marque.imposteurs;
+    if ((o.isPoints && genre === 'spheres') || (o.isLineSegments && genre === 'batons')) marquees.push([o, genre]);
+  });
+  const materiaux = {};
+  for (const [o, genre] of marquees) {
+    const matiere = matiereDeLaPrimitive(o, gltf);
+    const cle = genre + ':' + matiere.metalness + ':' + matiere.roughness;
+    materiaux[cle] = materiaux[cle] || materiauDesImposteurs(genre, matiere);
+    const m = new THREE.Mesh(geometrieDesImposteurs(o.geometry, genre), materiaux[cle]);
+    m.name = o.name;
+    m.userData = o.userData;
+    m.visible = o.visible;
+    m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
+    const lien = gltf && gltf.parser && gltf.parser.associations && gltf.parser.associations.get(o);
+    if (lien) gltf.parser.associations.set(m, lien);
+    const parent = o.parent;
+    parent.remove(o);
+    parent.add(m);
+    o.geometry.dispose();
+  }
+  return marquees.length;
+}
+
+// L'adresse du modèle et son sidecar viennent du bloc de données : des DONNÉES, jamais du code.
+// Lues SANS HÉRITAGE (`_en_bloc_de_donnees`) : chaque objet du bloc est sans prototype, si bien
+// qu'une clé venue des données — « constructor », « __proto__ » — n'y lit jamais Object.prototype.
+const DONNEES = JSON.parse(document.getElementById('donnees').textContent, (cle, v) =>
+  (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign(Object.create(null), v) : v);
+const SPEC = DONNEES.spec;
+const FAM_FR = { __proto__: null, protein:'Protéine', rna:'ARN', dna:'ADN', sugar:'Glycane',
+  ligand:'Ligand', cofactor:'Cofacteur', ion:'Ion', lipid:'Lipide', other:'Autre' };
+const REP_FR = { __proto__: null, cartoon:'Ruban', bs:'Ball-and-stick', surf:'Surface colorée', esp:'Surface électrostatique' };
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.LinearToneMapping;
+renderer.toneMappingExposure = 1.25;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8c8c8c);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd0d0d0, 0.95));
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+
+const camera = new THREE.PerspectiveCamera(45, stage.clientWidth / stage.clientHeight, 0.1, 100000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.5;
+
+const draco = new DRACOLoader();
+draco.setDecoderPath('draco/');            // servi par la page ; chargé pour un modèle Draco seulement
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+
+// --- état ---
+const meshes = [];                       // {o, rep, group}
+// Chaque table indexée par une donnée (un nom du GLB, une clé ou une famille du sidecar) est
+// SANS HÉRITAGE, comme les données elles-mêmes : `fams['__proto__']` ou `byGroup['toString']`
+// n'existent que si on les y a posés. *Jusqu'au 07/12, une famille « __proto__ » trouvait
+// Object.prototype, son `.push` n'existait pas, et le panneau des chaînes ne se bâtissait jamais.*
+const byGroup = Object.create(null);     // group -> [meshes]
+const surfaceMaterials = new Set();
+// STRUCTURE (ruban XOR ball-and-stick XOR rien) et SURFACES (à part, surf XOR esp) : deux
+// familles indépendantes. On peut donc voir le ruban seul, ou le ruban + une surface, etc.
+let structMode = 'none';                 // 'none' | 'cartoon' | 'bs'
+let surfaceMode = 'surf';                // 'none' | 'surf' | 'esp'
+const chainEnabled = Object.create(null); // group -> bool
+let fitState = null;
+
+// `{rep, group, partenaire}` — `model.parse_node_name` et `model.partenaire_du_noeud` du
+// visualiseur, sur le nom du FICHIER (`nomBrut`). Le suffixe de duplication (`.001`) tombe du
+// calque comme du partenaire. Le PARTENAIRE est le second calque qu'un nœud nomme après son
+// `__` : une liaison au métal entre deux calques, `bs~protein~B__ion~A`, est du ball-and-stick
+// de `protein~B` qui ne se montre que si `ion~A` montre ses atomes (JP, 12/12) ; une liaison
+// covalente entre deux calques, `bs~protein~L__protein~H` (le pont disulfure d'une thrombine),
+// de même. Les suffixes anonymes (`__g0`, `__e3`, `__b03`) n'ont pas de `~` ; un nœud hors
+// schéma est rejeté.
+function parseName(name) {
+  const s = String(name);
+  const us = s.lastIndexOf('__');
+  const base = (us >= 0 ? s.slice(0, us) : s).replace(/\.\d+$/, '');
+  const t = base.split('~');
+  if (t.length < 3) return null;
+  const suffixe = us >= 0 ? s.slice(us + 2).replace(/\.\d+$/, '') : '';
+  const jetons = suffixe.split('~');
+  const partenaire = (jetons.length === 2 && jetons[0] && jetons[1]) ? suffixe : null;
+  return { rep: t[0], group: t[1] + '~' + t[2], partenaire };
+}
+
+// Un maillage du GLB rangé dans son calque, avec son partenaire — d'après `nom`, le nom du
+// FICHIER (`nomBrut`). Un maillage qu'on ne sait pas nommer, ou hors schéma, n'est rangé nulle
+// part : il reste visible, comme un nœud brut au Viewer.
+function ranger(o, nom) {
+  const p = nom === null ? null : parseName(nom);
+  if (!p) return;
+  const rec = { o, rep: p.rep, group: p.group, partenaire: p.partenaire };
+  meshes.push(rec);
+  (byGroup[p.group] = byGroup[p.group] || []).push(rec);
+  if (chainEnabled[p.group] === undefined) chainEnabled[p.group] = true;
+  if (p.rep === 'surf' || p.rep === 'esp') {
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(mm => mm && surfaceMaterials.add(mm));
+  }
+}
+
+function fit(root) {
+  const box = new THREE.Box3().setFromObject(root, true);   // sommet par sommet : le modèle est tourné
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.length() * 0.5, 1e-3);
+  const dist = radius / Math.sin((camera.fov * Math.PI / 180) / 2) * 1.15;
+  controls.target.copy(center);
+  camera.position.set(center.x, center.y, center.z + dist);
+  camera.near = dist / 200; camera.far = dist * 20; camera.updateProjectionMatrix();
+  controls.update();
+  fitState = { center: center.clone(), dist };
+}
+
+// --- INTERACTIONS : une TROISIÈME famille, indépendante de STRUCTURE et de SURFACES ---
+//
+// 🔴 CE QUI ÉTAIT ÉCRIT ICI, ET CE QUE ÇA COÛTAIT (fermé le 17/09/2026).
+// Depuis que le chemin modulaire pose les liaisons hydrogène d'appariement d'un brin
+// d'acide nucléique, un `*_modular.glb` d'ADN porte un nœud `as~inter{type}~0`. Cette
+// page le CHARGEAIT (il passe `parseName` : rep « as », calque « interhbond~0 ») puis le
+// laissait INVISIBLE POUR TOUJOURS — la chaîne de `applyVisibility` finissait en
+// `: false`. Il n'apparaissait ni dans `SPEC.reps` ni dans `SPEC.chains` : pas un calque
+// fantôme, une couche MUETTE, chargée à chaque visite et jamais montrable.
+//
+// **Les données étaient déjà là.** Le sidecar modulaire porte `interactions`,
+// `interaction_counts` et `interaction_style` depuis que la fonction
+// `interaction_sidecar_fields` existe (`bridge/active_site_web.py`) — le gabarit du SITE
+// ACTIF les lit, celui-ci les ignorait. *La couche, ses couleurs et ses comptes voyageaient
+// jusqu'à la page ; seule la case manquait.*
+//
+// ⚠ ET LA LISTE DES CASES SE CONSTRUIT SUR LE GLB, PAS SUR LE STYLE. *Bâtir sur
+// `SPEC.interaction_style` rendrait muette toute couche d'un type que le style ne décrit
+// pas — un sidecar plus ancien, un type ajouté en amont : exactement le défaut qu'on
+// ferme, réinstallé un étage plus haut.* **Une couche présente dans le modèle reçoit sa
+// case, même quand on ne sait la nommer que par sa propre clé.**
+const INTER_REP = 'as';                  // la rep des nœuds `as~inter{type}~0`
+const interOn = Object.create(null);     // type d'interaction -> bool
+
+function interTypeOf(group) {
+  const m = /^inter(.+?)~/.exec(String(group));
+  return m ? m[1] : null;
+}
+
+// 🔴 LA RÈGLE EST DE CHIMIE, ET C'EST JP QUI L'A DITE DEVANT L'ÉCRAN (15/09).
+// « elles ne doivent apparaître qu'en ball and stick, pas en ruban […] l'affichage est
+// moche. » **Et la raison n'est pas le goût : une liaison hydrogène relie deux ATOMES, et
+// le ruban n'en montre aucun** — il trace le squelette du polymère, les bases n'y figurent
+// pas. Des tirets partant d'atomes invisibles pour rejoindre d'autres atomes invisibles
+// flottent à côté d'un tube.
+// *Le visualiseur Qt porte cette condition depuis ce jour-là* (aujourd'hui `model.
+// du_ball_and_stick_est_montre`) ; **la page web ne l'avait pas, et l'y avoir oubliée
+// aurait rouvert sur le web le défaut fermé sur le bureau.**
+// ⚠ Elle ne suit toujours PAS les chaînes — la couche en relie deux, elle n'appartient à
+// aucune : `interhbond~0` n'est dans aucune case de chaîne, donc `chainEnabled` le laisse
+// à `true`. C'est la même décision que côté Qt, écrite là-bas dans `ne_couvre_pas`.
+// 🔴 ET C'EST UN POLYMÈRE QUI DOIT MONTRER SES ATOMES (JP, 09/12 — `model.FAMILLES_POLYMERES`,
+// reconnu à sa famille, premier mot de la clé du calque) : un ligand resté en billes sous un ADN
+// en ruban n'allume pas les tirets. *Cette page lisait le seul bouton « ball-and-stick ».*
+const FAMILLES_POLYMERES = new Set(['protein', 'dna', 'rna']);
+function duBallAndStickEstMontre() {
+  return Object.keys(byGroup).some(g => FAMILLES_POLYMERES.has(g.split('~')[0])
+    && calqueMontreSesAtomes(g));
+}
+
+// La représentation de STRUCTURE que montre un calque — le `chain_rep` du visualiseur, que son
+// bouton d'ensemble écrit par `model.rep_d_ensemble_du_calque` : celle du bouton si le calque la
+// possède, sinon la sienne par défaut (`rep_par_defaut_du_calque` : le ruban, sinon les
+// billes) ; « aucune » éteint tout. **Aucun calque ne disparaît parce qu'on lui demande ce qu'il
+// n'a pas** : le ligand 0G7 de 1HUT garde ses billes en ruban (JP, 14/10), et une chaîne dont le
+// ball-and-stick a échoué garde son ruban en « Ball-and-stick » — la page l'effaçait, le Viewer
+// le lui laissait (relecture du 12/12).
+function structureDuCalque(group) {
+  const possede = rep => (byGroup[group] || []).some(x => x.rep === rep);
+  if (structMode === 'none' || possede(structMode)) return structMode;
+  return possede('cartoon') ? 'cartoon' : possede('bs') ? 'bs' : 'none';
+}
+
+// Ce calque montre-t-il ses ATOMES ? — `model.calque_montre_ses_atomes` : un maillage `bs`, la
+// structure en `bs`, la case cochée. Une définition, deux lecteurs : la couche d'interaction et
+// le partenaire d'une liaison entre deux calques.
+function calqueMontreSesAtomes(group) {
+  return (byGroup[group] || []).some(x => x.rep === 'bs') && structureDuCalque(group) === 'bs'
+    && chainEnabled[group] !== false;
+}
+
+// `model.partenaire_montre` : sans partenaire, ou pour un partenaire absent du modèle, rien
+// n'est caché.
+function partenaireMontre(partenaire) {
+  return partenaire == null || !byGroup[partenaire] || calqueMontreSesAtomes(partenaire);
+}
+
+function applyVisibility() {
+  const atomes = duBallAndStickEstMontre();   // calculé UNE fois par passe
+  for (const m of meshes) {
+    const rep = m.rep;
+    const repOn = (rep === 'cartoon' || rep === 'bs') ? (rep === structureDuCalque(m.group))
+      : (rep === 'surf') ? (surfaceMode === 'surf')
+      : (rep === 'esp') ? (surfaceMode === 'esp')
+      : (rep === INTER_REP) ? (interOn[interTypeOf(m.group)] === true && atomes) : false;
+    // Une liaison entre deux calques — au métal, covalente — suit le sien ET ne se montre que si
+    // le calque qu'elle nomme montre ses atomes (JP, 12/12).
+    m.o.visible = repOn && (chainEnabled[m.group] !== false) && partenaireMontre(m.partenaire);
+  }
+}
+
+function buildInteractions() {
+  const style = SPEC.interaction_style || {};
+  const counts = SPEC.interaction_counts || {};
+  const inter = SPEC.interactions || [];
+  // Les types RÉELLEMENT présents dans le modèle, dans l'ordre du style quand il les
+  // connaît, puis les inconnus — pour que l'ordre des cases soit stable d'un modèle à
+  // l'autre et n'épouse pas l'ordre des nœuds du GLB.
+  const presents = [];
+  for (const g of Object.keys(byGroup)) {
+    const t = interTypeOf(g);
+    if (t && presents.indexOf(t) < 0) presents.push(t);
+  }
+  if (!presents.length) return;
+  const connus = Object.keys(style).filter(t => presents.indexOf(t) >= 0);
+  const ordre = connus.concat(presents.filter(t => connus.indexOf(t) < 0).sort());
+
+  document.getElementById('interSec').hidden = false;
+  const box = document.getElementById('interactions');
+  // La condition, écrite une fois sous le titre plutôt que devinée case par case. *Sans
+  // elle, l'élève en ruban coche et ne voit rien apparaître : l'interface lui enseignerait
+  // que la case est cassée, là où c'est le ruban qui ne montre pas d'atomes.*
+  const note = document.createElement('div');
+  note.className = 'interhint';
+  note.textContent = 'Visibles en ball-and-stick : une liaison relie deux atomes, '
+    + 'et le ruban ne montre aucun atome.';
+  box.appendChild(note);
+  ordre.forEach(type => {
+    const st = style[type] || {};
+    // Le compte : celui du sidecar s'il l'a écrit, sinon recompté sur la liste, sinon
+    // AUCUN. *Écrire « (0) » quand personne n'a compté ferait lire un zéro à l'élève là
+    // où la vérité est « on ne l'a pas mesuré » — le défaut que
+    // `test_la_page_web_ne_confond_pas_zero_et_absence` garde sur la page du site actif.*
+    let n = Number.isFinite(counts[type]) ? counts[type]
+      : (inter.length ? inter.reduce((a, it) => a + (it.type === type ? 1 : 0), 0) : null);
+    interOn[type] = true;
+    const row = document.createElement('label'); row.className = 'chain';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.addEventListener('change', () => { interOn[type] = cb.checked; applyVisibility(); });
+    // `backgroundColor`, pas `background` : une couleur venue du sidecar reste une couleur —
+    // le raccourci `background` accepterait `url(…)`, et la page irait la chercher.
+    const sw = document.createElement('span'); sw.className = 'swatch';
+    sw.style.backgroundColor = st.color || '#cfc7bb';
+    row.appendChild(cb); row.appendChild(sw);
+    row.appendChild(document.createTextNode(
+      ' ' + (st.label || type) + (n === null ? '' : ' (' + n + ')')));
+    box.appendChild(row);
+  });
+}
+
+function setOpacity(v) {
+  // depthWrite TOUJOURS actif, même en translucide : chaque pixel ne garde QUE la
+  // nappe la plus proche à l'opacité voulue → opacité UNIFORME, indépendante de
+  // l'angle de vue et du nombre de chaînes recouvertes. Sans ça (depthWrite off),
+  // le blending accumule toutes les nappes traversées : la face regardée de front
+  // paraît quasi transparente, les bords/recouvrements paraissent denses, et « le
+  // voile revient » quand on tourne (effet bulle de savon, non naturel).
+  // Le ball-and-stick reste visible AU TRAVERS : il est opaque, donc dessiné à la
+  // passe opaque AVANT la surface, qui se blende par-dessus.
+  // DoubleSide : évite qu'un enroulement inversé rende une chaîne invisible.
+  surfaceMaterials.forEach(mat => {
+    mat.transparent = v < 0.999;
+    mat.opacity = v;
+    mat.depthWrite = true;
+    mat.side = THREE.DoubleSide;
+    mat.needsUpdate = true;
+  });
+}
+
+loader.load(DONNEES.modele, (gltf) => {
+  const root = gltf.scene;
+  scene.add(root);
+  lisserCeQuiNAPasDeNormales(root);
+  poserLesImposteurs(root, gltf);
+  orienterSelonSesAxes(root);
+  root.traverse(o => { if (o.isMesh) ranger(o, nomBrut(o, gltf)); });
+  fit(root);
+  buildReps();
+  buildInteractions();
+  buildChains();
+  setOpacity(document.getElementById('opacity').value / 100);
+  applyVisibility();
+  document.getElementById('loading').remove();
+}, (xhr) => {
+  if (xhr && xhr.lengthComputable) {
+    const mb = (xhr.loaded / 1048576).toFixed(0), tot = (xhr.total / 1048576).toFixed(0);
+    document.getElementById('loading').textContent = `Chargement… ${mb}/${tot} Mo`;
+  }
+}, (err) => {
+  const el = document.getElementById('loading');
+  let d = err && (err.message || (err.target && ('HTTP ' + err.target.status)) || err.type);
+  el.textContent = 'Erreur de chargement : ' + (d || String(err));   // du texte, jamais du HTML
+});
+
+const STRUCT_REPS = new Set(['cartoon', 'bs']);   // STRUCTURE : une seule à la fois
+function buildReps() {
+  const present = new Set(SPEC.reps || []);
+  // ne montrer que les représentations réellement présentes ; ordre : ruban, ball-and-stick,
+  // puis les surfaces (à part).
+  const order = ['cartoon', 'bs', 'surf', 'esp'].filter(r => present.has(r));
+  const box = document.getElementById('reps');
+  if (!present.has('surf') && surfaceMode === 'surf') surfaceMode = present.has('esp') ? 'esp' : 'none';
+  // défaut de STRUCTURE : ruban si présent, sinon ball-and-stick, sinon rien. Si une structure
+  // existe, on n'allume PAS la surface d'emblée (sinon elle cache la structure — le piège connu).
+  if (present.has('cartoon')) structMode = 'cartoon';
+  else if (present.has('bs')) structMode = 'bs';
+  if (STRUCT_REPS.has(structMode) && surfaceMode === 'surf') surfaceMode = 'none';
+
+  const btns = {};
+  order.forEach(rep => {
+    const b = document.createElement('button');
+    b.className = 'repbtn';
+    b.textContent = REP_FR[rep] || rep;
+    b.addEventListener('click', () => {
+      if (STRUCT_REPS.has(rep)) structMode = (structMode === rep) ? 'none' : rep;   // ruban XOR bs
+      else surfaceMode = (surfaceMode === rep) ? 'none' : rep;                       // surf XOR esp
+      refreshRepBtns();
+      applyVisibility();
+    });
+    box.appendChild(b);
+    btns[rep] = b;
+  });
+  function refreshRepBtns() {
+    order.forEach(rep => {
+      const on = STRUCT_REPS.has(rep) ? (structMode === rep) : (surfaceMode === rep);
+      btns[rep].classList.toggle('on', on);
+    });
+  }
+  window.__refreshRepBtns = refreshRepBtns;
+  refreshRepBtns();
+}
+
+function buildChains() {
+  const wrap = document.getElementById('chainsWrap');
+  const chains = (SPEC.chains || []).filter(c => byGroup[c.key]);
+  const fams = Object.create(null);
+  chains.forEach(c => (fams[c.family] = fams[c.family] || []).push(c));
+  const boxes = Object.create(null);                      // group -> checkbox
+  Object.keys(fams).sort().forEach(fam => {
+    const famDiv = document.createElement('div'); famDiv.className = 'fam';
+    const head = document.createElement('div'); head.className = 'famhead';
+    const hc = document.createElement('input'); hc.type = 'checkbox'; hc.checked = true;
+    const title = document.createElement('span');
+    title.textContent = (FAM_FR[fam] || fam);
+    const cnt = document.createElement('span'); cnt.className = 'cnt';
+    cnt.textContent = ' (' + fams[fam].length + ')';
+    head.appendChild(hc); head.appendChild(title); head.appendChild(cnt);
+    hc.addEventListener('change', () => {
+      fams[fam].forEach(c => { chainEnabled[c.key] = hc.checked;
+        if (boxes[c.key]) boxes[c.key].checked = hc.checked; });
+      applyVisibility();
+    });
+    famDiv.appendChild(head);
+    fams[fam].sort((a, b) => String(a.chain).localeCompare(String(b.chain))).forEach(c => {
+      const row = document.createElement('label'); row.className = 'chain';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+      cb.addEventListener('change', () => { chainEnabled[c.key] = cb.checked; applyVisibility(); });
+      boxes[c.key] = cb;
+      row.appendChild(cb);
+      row.appendChild(document.createTextNode(' ' + (c.label || c.chain)));
+      famDiv.appendChild(row);
+    });
+    wrap.appendChild(famDiv);
+  });
+  window.__setAllChains = (on) => {
+    (SPEC.chains || []).forEach(c => { chainEnabled[c.key] = on;
+      if (boxes[c.key]) boxes[c.key].checked = on; });
+    document.querySelectorAll('.famhead input').forEach(x => x.checked = on);
+    applyVisibility();
+  };
+}
+
+document.getElementById('showAll').addEventListener('click', () => window.__setAllChains && window.__setAllChains(true));
+document.getElementById('hideAll').addEventListener('click', () => window.__setAllChains && window.__setAllChains(false));
+document.getElementById('rot').addEventListener('change', e => controls.autoRotate = e.target.checked);
+document.getElementById('speed').addEventListener('input', e => controls.autoRotateSpeed = e.target.value / 10);
+document.getElementById('opacity').addEventListener('input', e => setOpacity(e.target.value / 100));
+document.getElementById('reset').addEventListener('click', () => {
+  if (fitState) { controls.target.copy(fitState.center);
+    camera.position.set(fitState.center.x, fitState.center.y, fitState.center.z + fitState.dist);
+    controls.update(); }
+});
+addEventListener('resize', () => {
+  camera.aspect = stage.clientWidth / stage.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(stage.clientWidth, stage.clientHeight);
+});
+(function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>
